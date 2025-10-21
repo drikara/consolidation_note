@@ -1,6 +1,6 @@
 "use client";
 
-import Toaster from "@/components/ui/toast";
+import Toaster from "@/src/components/ui/toast";
 import { toasterRef } from "@/lib/toast";
 
 /**

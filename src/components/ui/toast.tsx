@@ -5,7 +5,7 @@ import { motion } from "motion/react";
 import { Toaster as SonnerToaster, toast as sonnerToast } from "sonner";
 import { CheckCircle, AlertCircle, Info, AlertTriangle, X } from "lucide-react";
 
-import { Button } from "@/components/ui/button";
+import { Button } from "@/src/components/ui/button";
 import { cn } from "@/lib/utils";
 
 type Variant = "default" | "success" | "error" | "warning";

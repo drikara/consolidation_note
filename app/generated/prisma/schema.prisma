@@ -1,0 +1,309 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../app/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ============================================
+// BETTER AUTH MODELS
+// ============================================
+
+model User {
+  id            String   @id @default(cuid())
+  name          String
+  email         String   @unique
+  emailVerified Boolean  @default(false)
+  image         String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  // Relations Better Auth
+  sessions Session[]
+  accounts Account[]
+
+  // Relation avec votre système
+  membreJury MembreDuJury?
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  expiresAt DateTime
+  token     String   @unique
+  ipAddress String?
+  userAgent String?
+  userId    String
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Account {
+  id                    String    @id @default(cuid())
+  accountId             String
+  providerId            String
+  userId                String
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([providerId, accountId])
+}
+
+model Verification {
+  id         String   @id @default(cuid())
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@unique([identifier, value])
+}
+
+// ============================================
+// VOS MODÈLES MÉTIER
+// ============================================
+
+model Metier {
+  idMetier    Int     @id @default(autoincrement())
+  nom         String  @db.VarChar(255)
+  description String? @db.Text
+
+  // Champs d'audit
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  createdBy String?   @db.VarChar(255)
+  updatedBy String?   @db.VarChar(255)
+  isDeleted Boolean   @default(false)
+  deletedAt DateTime?
+  deletedBy String?   @db.VarChar(255)
+
+  // Relations
+  candidats Candidat[]
+}
+
+model Candidat {
+  idCandidat      Int    @id @default(autoincrement())
+  nom             String @db.VarChar(200)
+  prenoms         String @db.VarChar(200)
+  dernierDiplome  String @db.VarChar(200)
+  email           String @unique @db.VarChar(255)
+  numeroTelephone String @db.VarChar(255)
+  lieuHabitation  String @db.VarChar(255)
+  idMetier        Int?
+
+  // Champs d'audit
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  createdBy String?   @db.VarChar(255)
+  updatedBy String?   @db.VarChar(255)
+  isDeleted Boolean   @default(false)
+  deletedAt DateTime?
+  deletedBy String?   @db.VarChar(255)
+
+  // Relations
+  metier                Metier?                   @relation(fields: [idMetier], references: [idMetier])
+  notesCommunes         NoteCommune[]
+  notesSpecifiques      NoteSpecifique[]
+  evaluationsFaceAFace  FaceAFace[]
+  consolidationsFinales NoteConsolidationFinale[]
+}
+
+model MembreDuJury {
+  idMembreJury Int     @id @default(autoincrement())
+  nom          String  @db.VarChar(200)
+  prenoms      String  @db.VarChar(200)
+  presence     Boolean @default(false)
+  email        String  @unique @db.VarChar(255)
+  role         Role    @default(USER)
+
+  // Lien avec Better Auth
+  userId String? @unique
+  user   User?   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // Champs d'audit
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  createdBy String?   @db.VarChar(255)
+  updatedBy String?   @db.VarChar(255)
+  isDeleted Boolean   @default(false)
+  deletedAt DateTime?
+  deletedBy String?   @db.VarChar(255)
+
+  // Relations
+  evaluations FaceAFace[]
+}
+
+enum Role {
+  USER
+  WFM
+  ADMIN
+  METIER
+  DRH
+  EPC
+}
+
+model Epreuve {
+  idEpreuve    Int          @id @default(autoincrement())
+  nom          String       @db.VarChar(200)
+  typeEpreuve  Type_Epreuve @default(COMMUNE)
+  description  String?      @db.Text
+  noteMaximale Float?       @default(20)
+  coefficient  Float?       @default(1)
+
+  // Champs d'audit
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  createdBy String?   @db.VarChar(255)
+  updatedBy String?   @db.VarChar(255)
+  isDeleted Boolean   @default(false)
+  deletedAt DateTime?
+  deletedBy String?   @db.VarChar(255)
+
+  // Relations
+  notesCommunes    NoteCommune[]
+  notesSpecifiques NoteSpecifique[]
+}
+
+enum Type_Epreuve {
+  COMMUNE
+  SPECIFIQUE
+}
+
+model SessionRecrutement {
+  idSessionRecrutement Int      @id @default(autoincrement())
+  nomRecrutement       String   @db.VarChar(200)
+  date                 DateTime @default(now())
+  statut               String?  @default("EN_COURS") @db.VarChar(50)
+  nombrePostes         Int?
+  description          String?  @db.Text
+
+  // Champs d'audit
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  createdBy String?   @db.VarChar(255)
+  updatedBy String?   @db.VarChar(255)
+  isDeleted Boolean   @default(false)
+  deletedAt DateTime?
+  deletedBy String?   @db.VarChar(255)
+
+  // Relations
+  notesCommunes         NoteCommune[]
+  notesSpecifiques      NoteSpecifique[]
+  evaluationsFaceAFace  FaceAFace[]
+  consolidationsFinales NoteConsolidationFinale[]
+}
+
+model NoteCommune {
+  idNoteCommune        Int    @id @default(autoincrement())
+  idSessionRecrutement Int
+  idEpreuve            Int
+  idCandidat           Int
+  resultatNote         Float
+  motsParMinutes       Int?
+  pourcentagePrecision Float?
+
+  // Champs d'audit
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  createdBy String?  @db.VarChar(255)
+  updatedBy String?  @db.VarChar(255)
+
+  // Relations
+  sessionRecrutement SessionRecrutement @relation(fields: [idSessionRecrutement], references: [idSessionRecrutement])
+  epreuve            Epreuve            @relation(fields: [idEpreuve], references: [idEpreuve])
+  candidat           Candidat           @relation(fields: [idCandidat], references: [idCandidat])
+
+  @@unique([idSessionRecrutement, idEpreuve, idCandidat])
+}
+
+model FaceAFace {
+  idFaceAFace          Int      @id @default(autoincrement())
+  idSessionRecrutement Int
+  idCandidat           Int
+  idMembreJury         Int
+  date                 DateTime @default(now())
+  noteAttribue         Float
+  commentaire          String?  @db.Text
+
+  // Champs d'audit
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  createdBy String?  @db.VarChar(255)
+  updatedBy String?  @db.VarChar(255)
+
+  // Relations
+  sessionRecrutement SessionRecrutement @relation(fields: [idSessionRecrutement], references: [idSessionRecrutement])
+  candidat           Candidat           @relation(fields: [idCandidat], references: [idCandidat])
+  membreJury         MembreDuJury       @relation(fields: [idMembreJury], references: [idMembreJury])
+
+  @@unique([idSessionRecrutement, idCandidat, idMembreJury])
+}
+
+model NoteSpecifique {
+  idNoteSpecifique     Int     @id @default(autoincrement())
+  idCandidat           Int
+  idSessionRecrutement Int
+  idEpreuve            Int
+  resultatNote         Float
+  commentaire          String? @db.Text
+
+  // Champs d'audit
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  createdBy String?  @db.VarChar(255)
+  updatedBy String?  @db.VarChar(255)
+
+  // Relations
+  sessionRecrutement SessionRecrutement @relation(fields: [idSessionRecrutement], references: [idSessionRecrutement])
+  epreuve            Epreuve            @relation(fields: [idEpreuve], references: [idEpreuve])
+  candidat           Candidat           @relation(fields: [idCandidat], references: [idCandidat])
+
+  @@unique([idSessionRecrutement, idEpreuve, idCandidat])
+}
+
+model NoteConsolidationFinale {
+  idConsolidation Int @id @default(autoincrement())
+  idSession       Int
+  idCandidat      Int
+
+  moyenneFaceAFace                Float
+  estElimineFaceAFace             Boolean
+  resultatExcel                   Float
+  resultatDictee                  Float
+  resultatRapiditeSaisieMots      Int?
+  resultatRapiditeSaisiePrecision Float?
+  estElimineAutresCriteres        Boolean
+  noteGlobaleSpecifique           Float
+  decisionFinale                  String   @db.VarChar(100)
+  notifieDrh                      Boolean  @default(false)
+  dateConsolidation               DateTime @default(now())
+  commentaire                     String?  @db.Text
+
+  // Champs d'audit
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  createdBy String?  @db.VarChar(255)
+  updatedBy String?  @db.VarChar(255)
+
+  // Relations
+  sessionRecrutement SessionRecrutement @relation(fields: [idSession], references: [idSessionRecrutement])
+  candidat           Candidat           @relation(fields: [idCandidat], references: [idCandidat])
+
+  @@unique([idSession, idCandidat])
+}

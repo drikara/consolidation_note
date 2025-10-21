@@ -1,5 +1,5 @@
 import { createRef } from "react";
-import type { ToasterRef, ToasterProps } from "@/components/ui/toast";
+import type { ToasterRef, ToasterProps } from "@/src/components/ui/toast";
 
 /**
  * Crée une référence unique qui sera attachée au composant Toaster dans le layout principal.
